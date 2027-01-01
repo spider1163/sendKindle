@@ -133,14 +133,15 @@ sendKindle --convert paper.pdf
 
 | | |
 | --- | --- |
-| Formats | EPUB, PDF, TXT, RTF, HTML, JPEG, PNG, GIF, BMP |
+| Formats listed by Amazon | EPUB, PDF, TXT, RTF, HTML, JPEG, PNG, GIF, BMP |
 | No longer accepted | MOBI, AZW |
 | Files per email | 25 |
 | Total size per email | 50 MB |
 
 These limits are Amazon's and may change; its [help
 page](https://www.amazon.com/gp/help/customer/display.html?nodeId=G5WYD9SAF7PGXRNA)
-has the current list. sendKindle prints a warning for MOBI and AZW files, and
+has the current list. Other formats, such as Word documents, may work too.
+sendKindle prints a warning for MOBI and AZW files, and
 above 25 files or 50 MB, but still sends the email.
 
 Your email provider has its own limit, which is often lower. Attachments also
@@ -197,7 +198,7 @@ sequenceDiagram
     participant S as sendKindle
     participant M as Your SMTP server
     participant K as Amazon
-    S->>M: Connect with TLS
+    S->>M: Connect and start TLS
     M-->>S: Certificate
     Note over S: Invalid certificate? Stop here.
     S->>M: Login and password
@@ -205,13 +206,15 @@ sequenceDiagram
     M->>K: Delivery to your Kindle's address
 ```
 
-- **Connection.** It is always encrypted, and the password is only sent once
-  the server's certificate has been verified. There is no option to turn this
-  off.
+- **Connection.** Your password and files are only sent over an encrypted
+  connection, once the server's certificate has been verified. There is no
+  option to turn this off. On port 587, the first exchange with the server is in
+  clear text, as STARTTLS requires, and contains neither.
 - **Password.** `smtp_password` is stored in plain text. Prefer an app password,
   which you can revoke, or leave the key out and type the password each time.
 - **Config file.** It is created readable only by you. If it contains a password
-  and other users can access it, sendKindle restricts its permissions.
+  and other users can access it, sendKindle restricts its permissions. This
+  applies to Linux, macOS and other POSIX systems, not to Windows.
 - **Your files.** Your email provider and Amazon both receive them, as with any
   email attachment.
 
