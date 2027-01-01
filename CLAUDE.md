@@ -7,7 +7,7 @@ Single-file Python CLI that emails files to a Kindle. Fork of the unmaintained
 
 ```bash
 pip install -r requirements-dev.txt   # in a venv
-flake8 .                              # default 79 columns, must be clean
+flake8 .                              # needs Python 3.11+; 79 columns, must be clean
 pytest                                # needs the `openssl` command
 pytest -k percent                     # a subset
 python3 sendKindle.py --help
