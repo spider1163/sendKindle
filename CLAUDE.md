@@ -19,7 +19,7 @@ tests, or set `HOME` to a temporary directory.
 
 ## Layout
 
-- `sendKindle.py`: everything. `main()` → `SendKindle()` (arguments, config) →
+- `sendKindle.py`: everything, constants first. `main()` → `SendKindle()` (arguments, config) →
   `send_mail()` (build message, ask password, connect, send).
 - `tests/test_sendkindle.py`: end-to-end tests through `main()` against
   `FakeSMTP`, a local server with real TLS. Prefer this to mocking `smtplib`.
@@ -36,7 +36,7 @@ tests, or set `HOME` to a temporary directory.
 - Keep existing config files working. `%` and the escaped `%%` are both
   accepted in values.
 - When an option, config key, exit code or limit changes, update `README.rst`
-  (and `sample_conf` for config keys).
+  (and `CONFIG_TEMPLATE` for config keys).
 
 ## Security invariants
 
