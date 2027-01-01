@@ -1,7 +1,7 @@
-#!/usr/bin/python3
+#!/usr/bin/env python3
 '''
 CLI tool for sending files via email to your Kindle device.
-You need to have a working IMAP account.
+You need to have a working SMTP account.
 
 This script is originally based on:
 http://rakesh.fedorapeople.org/misc/pykindle.py (Public Domain)
@@ -9,21 +9,34 @@ http://rakesh.fedorapeople.org/misc/pykindle.py (Public Domain)
 Author: Kamil Páral <https://github.com/kparal/sendKindle>
 License: GNU AGPLv3+, see LICENSE file
 '''
+import argparse
 import configparser
 import getpass
-import optparse
 import os
 import smtplib
+import ssl
+import stat
 import sys
-import traceback
-from io import StringIO
-from email import encoders
-from email.mime.base import MIMEBase
-from email.mime.multipart import MIMEMultipart
-from email.mime.text import MIMEText
-from email.generator import Generator
+from email.message import EmailMessage
+from email.policy import SMTP
+from email.utils import formatdate, make_msgid
 
-_version = '3'
+_version = '4'
+
+# Limits of the Send to Kindle email service. They are Amazon's to change, so
+# exceeding them only prints a warning.
+MAX_ATTACHMENTS = 25
+MAX_TOTAL_SIZE = 50 * 1000 * 1000
+UNSUPPORTED_EXTENSIONS = ('.mobi', '.azw')
+
+
+def warn(message):
+    print('Warning: %s' % message, file=sys.stderr)
+
+
+def die(code, message):
+    print('Error: %s' % message, file=sys.stderr)
+    sys.exit(code)
 
 
 class SendKindle:
@@ -34,9 +47,11 @@ class SendKindle:
     kindle_email = None
     smtp_password = None
     convert = False
+    files = ()
 
-    parser = None
-    files = []
+    # this port uses STARTTLS, any other one uses implicit TLS
+    starttls_port = 587
+    timeout = 60  # seconds, for each network operation
 
     conffile = os.path.expanduser('~/.config/sendKindle/sendKindle.cfg')
     sample_conf = '''[Default]
@@ -44,170 +59,220 @@ smtp_server = smtp.gmail.com
 smtp_port = 465
 smtp_login = username
 user_email = username@gmail.com
-kindle_email = username@free.kindle.com
-# optional
-smtp_password = password
-convert = False'''
-
+kindle_email = username@kindle.com
+# optional, you'll be asked interactively if not provided
+#smtp_password = password
+#convert = False
+'''
 
     def __init__(self):
         self.parse_args()
         self.read_config()
-        self.check_args()
-
 
     def create_config(self):
         '''Creates an empty config file from the template if no config file
         exists. Halts program execution in that case. Otherwise nothing
         happens.'''
 
+        if os.path.exists(self.conffile):
+            return
         try:
-            if not os.path.exists(self.conffile):
-                # create directory
-                parent = os.path.dirname(self.conffile)
-                if not os.path.exists(parent):
-                    os.makedirs(parent)
-                # create file
-                f = open(self.conffile, 'w')
+            os.makedirs(os.path.dirname(self.conffile), mode=0o700,
+                        exist_ok=True)
+            # the file is going to contain a password, keep it private
+            fd = os.open(self.conffile, os.O_WRONLY | os.O_CREAT | os.O_EXCL,
+                         0o600)
+            with os.fdopen(fd, 'w', encoding='utf-8') as f:
                 f.write(self.sample_conf)
-                f.close()
-            else:
-                return
-        except IOError:
-            traceback.print_exc()
-            message = ('Error creating a new config file, maybe wrong '
-                       'permissions?')
-            print(message, file=sys.stderr)
-            sys.exit(4)
-        else:
-            message = ('A new config file created in: %s\n'
-                'Please edit it, provide correct values and run the program '
-                'again.' % self.conffile)
-            print(message, file=sys.stderr)
-            sys.exit(5)
+        except OSError as exc:
+            die(4, 'Could not create a new config file: %s' % exc)
+        print('A new config file created in: %s\n'
+              'Please edit it, provide correct values and run the program '
+              'again.' % self.conffile, file=sys.stderr)
+        sys.exit(5)
 
+    def protect_config(self):
+        '''Make sure other users can't read the password in the config
+        file'''
+
+        if os.name != 'posix':
+            return
+        mode = stat.S_IMODE(os.stat(self.conffile).st_mode)
+        if not mode & 0o077:
+            return
+        try:
+            os.chmod(self.conffile, mode & 0o700)
+        except OSError as exc:
+            warn('Your config file contains a password and is accessible to '
+                 'other users, and this could not be fixed: %s' % exc)
+        else:
+            warn('Your config file contains a password and was accessible to '
+                 'other users. Its permissions have been restricted: %s'
+                 % self.conffile)
 
     def read_config(self):
         '''Parse the config file. Create a new one if needed.'''
 
         self.create_config()
         config = configparser.ConfigParser()
-        try:
-            if not config.read([self.conffile]):
-                raise IOError('%s could not be read' % self.conffile)
-            self.smtp_server = config.get('Default', 'smtp_server')
-            self.smtp_port = config.getint('Default', 'smtp_port')
-            self.smtp_login = config.get('Default', 'smtp_login')
-            self.user_email = config.get('Default', 'user_email')
-            self.kindle_email = config.get('Default', 'kindle_email')
-            if config.has_option('Default', 'smtp_password'):
-                # prefer value from cmdline option
-                self.smtp_password = (self.smtp_password or
-                                      config.get('Default', 'smtp_password'))
-            if config.has_option('Default', 'convert'):
-                # prefer value from cmdline option
-                self.convert = (self.convert or
-                                config.getboolean('Default', 'convert'))
-        except (IOError, configparser.Error, ValueError):
-            traceback.print_exc()
-            message = ("Your config file could not be read or contains "
-                       "invalid values: %s" % self.conffile)
-            print(message, file=sys.stderr)
-            sys.exit(3)
 
+        def get(option, **kwargs):
+            try:
+                return config.get('Default', option, **kwargs)
+            except configparser.InterpolationError:
+                # a literal '%', common in passwords
+                return config.get('Default', option, raw=True, **kwargs)
+
+        try:
+            with open(self.conffile, encoding='utf-8') as f:
+                config.read_file(f)
+            self.smtp_server = get('smtp_server')
+            self.smtp_port = config.getint('Default', 'smtp_port')
+            self.smtp_login = get('smtp_login')
+            self.user_email = get('user_email')
+            self.kindle_email = get('kindle_email')
+            # prefer values from cmdline options
+            password = get('smtp_password', fallback=None)
+            self.smtp_password = self.smtp_password or password
+            self.convert = self.convert or config.getboolean(
+                'Default', 'convert', fallback=False)
+            if password:
+                self.protect_config()
+        except configparser.ParsingError as exc:
+            # don't print the exception, it quotes lines (and passwords)
+            die(3, 'Your config file contains invalid lines %s: %s'
+                % ([lineno for lineno, _ in exc.errors], self.conffile))
+        except UnicodeDecodeError:
+            die(3, 'Your config file is not encoded in UTF-8: %s'
+                % self.conffile)
+        except (OSError, configparser.Error, ValueError) as exc:
+            die(3, 'Your config file could not be read or contains invalid '
+                'values: %s\n%s' % (self.conffile, exc))
 
     def parse_args(self):
-        usage = ('Usage: %prog [options] FILE...\n'
-                '  FILE is a file to be sent as an email attachment.')
-        description = ('SendKindle will send any number of files via email '
-                      'to your Kindle device.')
-        parser = optparse.OptionParser(usage=usage, version=_version,
-                                       description=description)
-        self.parser = parser
-        parser.add_option('--password', help=('Use provided password instead '
-            'of smtp_password value from your config file. If you provide '
-            "neither of these, you'll be asked interactively."))
-        parser.add_option('-c', '--convert', action='store_true',
-            default=False, help=('Ask Kindle service to convert the documents '
-            'to Kindle format (mainly for PDFs) [default: %default]'))
-        (options, args) = parser.parse_args()
+        parser = argparse.ArgumentParser(
+            description='SendKindle will send any number of files via email '
+                        'to your Kindle device.')
+        parser.add_argument('--version', action='version', version=_version)
+        parser.add_argument(
+            '--password',
+            help='Use provided password instead of smtp_password value from '
+                 'your config file. If you provide neither of these, you\'ll '
+                 'be asked interactively. Avoid this option on shared '
+                 'computers: other users can see it in the process list, and '
+                 'your shell may save it in its history.')
+        parser.add_argument(
+            '-c', '--convert', action='store_true',
+            help='Ask Kindle service to convert the documents to Kindle '
+                 'format (mainly for PDFs)')
+        parser.add_argument('files', nargs='+', metavar='FILE',
+                            help='a file to be sent as an email attachment')
+        args = parser.parse_args()
 
-        self.convert = options.convert
-        if options.password:
-            self.smtp_password = options.password
-        if not args:
-            parser.error('No files provided as arguments! See --help.')
-        self.files = args
+        self.convert = args.convert
+        self.smtp_password = args.password
+        self.files = args.files
 
+    def create_message(self):
+        '''Create the email with all attachments'''
 
-    def check_args(self):
-        if not self.smtp_password:
-            self.smtp_password = getpass.getpass('Password for %s: '
-                                                 % self.user_email)
+        msg = EmailMessage(policy=SMTP)
+        try:
+            msg['From'] = self.user_email
+            msg['To'] = self.kindle_email
+        except ValueError as exc:
+            die(3, 'Invalid email address in your config file: %s\n%s'
+                % (self.conffile, exc))
+        msg['Subject'] = 'Convert' if self.convert else 'Sent to Kindle'
+        msg['Date'] = formatdate(localtime=True)
+        # don't disclose the local hostname, which is used by default
+        msg['Message-ID'] = make_msgid(domain='sendkindle.invalid')
+        msg.set_content(
+            'This email has been automatically sent by SendKindle tool.')
 
+        total_size = sum(self.attach(msg, path) for path in self.files)
+
+        if len(self.files) > MAX_ATTACHMENTS:
+            warn('Kindle service accepts at most %d files per email, you are '
+                 'sending %d.' % (MAX_ATTACHMENTS, len(self.files)))
+        if total_size > MAX_TOTAL_SIZE:
+            warn('Kindle service accepts at most %d MB per email, you are '
+                 'sending %.1f MB.' % (MAX_TOTAL_SIZE // 10**6,
+                                       total_size / 10**6))
+        return msg
+
+    def attach(self, msg, file_path):
+        '''Attach a file to the message and return its size'''
+
+        try:
+            with open(file_path, 'rb') as f:
+                data = f.read()
+        except OSError as exc:
+            die(6, 'The requested file could not be read: %s' % exc)
+
+        name = os.path.basename(file_path)
+        if name.lower().endswith(UNSUPPORTED_EXTENSIONS):
+            warn('Kindle service no longer accepts this format: %r' % name)
+        # control characters (e.g. newlines) are not allowed in headers
+        name = ''.join(c if c.isprintable() else '_' for c in name)
+        msg.add_attachment(data, maintype='application',
+                           subtype='octet-stream', filename=name)
+        return len(data)
+
+    def connect(self):
+        '''Open an encrypted connection to the SMTP server'''
+
+        # smtplib doesn't verify certificates unless it's given a context
+        context = ssl.create_default_context()
+        if self.smtp_port != self.starttls_port:
+            return smtplib.SMTP_SSL(self.smtp_server, self.smtp_port,
+                                    timeout=self.timeout, context=context)
+        server = smtplib.SMTP(self.smtp_server, self.smtp_port,
+                              timeout=self.timeout)
+        try:
+            server.starttls(context=context)
+        except BaseException:
+            server.close()
+            raise
+        return server
 
     def send_mail(self):
         '''Send email with attachments'''
 
-        # create MIME message
-        msg = MIMEMultipart()
-        msg['From'] = self.user_email
-        msg['To'] = self.kindle_email
-        msg['Subject'] = 'Convert' if self.convert else 'Sent to Kindle'
-        text = 'This email has been automatically sent by SendKindle tool.'
-        msg.attach(MIMEText(text))
+        # read the files first, so that problems are reported immediately
+        msg = self.create_message()
+        if not self.smtp_password:
+            self.smtp_password = getpass.getpass('Password for %s: '
+                                                 % self.user_email)
 
-        # attach files
-        for file_path in self.files:
-            msg.attach(self.get_attachment(file_path))
-
-        # convert MIME message to string
-        fp = StringIO()
-        gen = Generator(fp, mangle_from_=False)
-        gen.flatten(msg)
-        msg = fp.getvalue()
-
-        # send email
         try:
-            if self.smtp_port == 587:
-                mail_server = smtplib.SMTP(host=self.smtp_server, port=self.smtp_port)
-                mail_server.starttls()
-            else:
-                mail_server = smtplib.SMTP_SSL(host=self.smtp_server, port=self.smtp_port)
-
-            mail_server.login(self.smtp_login, self.smtp_password)
-            mail_server.sendmail(self.user_email, self.kindle_email, msg)
-            mail_server.close()
-        except smtplib.SMTPException:
-            traceback.print_exc()
-            message = ('Communication with your SMTP server failed. Maybe '
-                       'wrong connection details? Check exception details and '
-                       'your config file: %s' % self.conffile)
-            print(message, file=sys.stderr)
-            sys.exit(7)
+            server = self.connect()
+            try:
+                server.login(self.smtp_login, self.smtp_password)
+                refused = server.send_message(msg)
+                try:
+                    server.quit()
+                except OSError:
+                    pass  # the email has already been accepted
+            finally:
+                server.close()
+        except ssl.SSLCertVerificationError as exc:
+            die(7, 'The certificate of %s could not be verified, your '
+                'password has not been sent: %s\n'
+                'If this server uses a private certificate authority, set '
+                'the SSL_CERT_FILE environment variable to its certificate.'
+                % (self.smtp_server, exc.verify_message))
+        except UnicodeEncodeError:
+            die(7, 'Your SMTP login and password may only contain ASCII '
+                'characters.')
+        except OSError as exc:  # includes smtplib.SMTPException
+            die(7, 'Communication with your SMTP server failed: %s: %s\n'
+                'Maybe wrong connection details? Check your config file: %s'
+                % (type(exc).__name__, exc, self.conffile))
+        if refused:
+            die(7, 'Some recipients were refused: %s' % ', '.join(refused))
 
         print('Sent email to %s' % self.kindle_email)
-
-
-    def get_attachment(self, file_path):
-        '''Get file as MIMEBase message'''
-
-        try:
-            file_ = open(file_path, 'rb')
-            attachment = MIMEBase('application', 'octet-stream')
-            attachment.set_payload(file_.read())
-            file_.close()
-            encoders.encode_base64(attachment)
-
-            attachment.add_header('Content-Disposition', 'attachment',
-                                  filename=os.path.basename(file_path))
-            return attachment
-        except IOError:
-            traceback.print_exc()
-            message = ('The requested file could not be read. Maybe wrong '
-                       'permissions?')
-            print(message, file=sys.stderr)
-            sys.exit(6)
 
 
 def main():
