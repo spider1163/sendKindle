@@ -264,7 +264,7 @@ def test_invalid_server_name(conffile, monkeypatch, capsys, book):
     configure(conffile, host='a..b')
     assert run(monkeypatch, book) == 7
     err = capsys.readouterr().err
-    assert 'a..b' in err and 'password' not in err
+    assert "Invalid smtp_server 'a..b'" in err and 'password' not in err
 
 
 def test_no_way_to_ask_for_password(conffile, monkeypatch, capsys, book):
