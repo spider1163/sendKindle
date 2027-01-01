@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "sendKindle"
 dynamic = ["version"]
 description = "CLI tool for sending files via email to your Kindle device"
-readme = "README.rst"
+readme = "README.md"
 requires-python = ">=3.11"
 license = "AGPL-3.0-or-later"
 license-files = ["LICENSE"]

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" role="img" aria-labelledby="t d">
+  <title id="t">sendKindle</title>
+  <desc id="d">A document flies from an envelope to an e-reader</desc>
+  <rect width="1200" height="360" rx="24" fill="#16302b"/>
+  <g font-family="Georgia, 'Times New Roman', serif">
+    <text x="80" y="172" font-size="92" font-weight="700" fill="#f6f1e4">sendKindle</text>
+    <text x="84" y="224" font-size="30" fill="#b9cbbf">Your books, emailed to your Kindle.</text>
+  </g>
+  <g font-family="ui-monospace, Menlo, Consolas, monospace" font-size="22">
+    <rect x="84" y="254" width="330" height="46" rx="10" fill="#0d1f1c"/>
+    <text x="104" y="284" fill="#f0b35a">$ <tspan fill="#f6f1e4">sendKindle book.epub</tspan></text>
+  </g>
+  <g fill="none" stroke-linejoin="round" stroke-linecap="round">
+    <g stroke="#f6f1e4" stroke-width="5">
+      <rect x="660" y="140" width="150" height="104" rx="10" fill="#1f423b"/>
+      <path d="M664 148l71 56 71-56"/>
+    </g>
+    <path d="M832 184c36-34 70-34 102-6" stroke="#f0b35a" stroke-width="5" stroke-dasharray="2 14"/>
+    <path d="M920 160l18 21-26 7" stroke="#f0b35a" stroke-width="5"/>
+  </g>
+  <rect x="960" y="50" width="176" height="260" rx="18" fill="#0d1f1c" stroke="#f6f1e4" stroke-width="5"/>
+  <rect x="978" y="70" width="140" height="200" rx="4" fill="#f6f1e4"/>
+  <circle cx="1048" cy="290" r="6" fill="#f6f1e4"/>
+  <g stroke="#16302b" stroke-width="5" stroke-linecap="round">
+    <path d="M996 98h62" stroke-width="9"/>
+    <path d="M996 128h104M996 148h104M996 168h88M996 198h104M996 218h104M996 238h56" opacity=".55"/>
+  </g>
+</svg>
