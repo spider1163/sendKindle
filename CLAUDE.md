@@ -30,12 +30,12 @@ tests, or set `HOME` to a temporary directory.
 - Standard library only at runtime.
 - Supports Python 3.11+, the oldest version still maintained upstream. CI tests
   every version up to the latest stable and lints on the latest. When changing
-  them, update `pyproject.toml`, the CI matrix and `README.rst`.
-- Exit codes are a public interface, documented in `README.rst`. Exit through
+  them, update `pyproject.toml`, the CI matrix and `README.md`.
+- Exit codes are a public interface, documented in `README.md`. Exit through
   `die(code, message)`, without a traceback.
 - Keep existing config files working. `%` and the escaped `%%` are both
   accepted in values.
-- When an option, config key, exit code or limit changes, update `README.rst`
+- When an option, config key, exit code or limit changes, update `README.md`
   (and `CONFIG_TEMPLATE` for config keys).
 
 ## Security invariants

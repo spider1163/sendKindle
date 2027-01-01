@@ -59,7 +59,7 @@ UNSUPPORTED_EXTENSIONS = ('.mobi', '.azw')
 
 
 class ExitCode(enum.IntEnum):
-    '''Public interface, documented in README.rst'''
+    '''Public interface, documented in README.md'''
     CONFIG_INVALID = 3
     CONFIG_NOT_CREATED = 4
     CONFIG_CREATED = 5
