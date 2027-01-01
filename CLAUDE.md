@@ -7,7 +7,7 @@ Single-file Python CLI that emails files to a Kindle. Fork of the unmaintained
 
 ```bash
 pip install -r requirements-dev.txt   # in a venv
-flake8 .                              # needs Python 3.11+; 79 columns, must be clean
+flake8 .                              # 79 columns, must be clean
 pytest                                # needs the `openssl` command
 pytest -k percent                     # a subset
 python3 sendKindle.py --help
@@ -28,8 +28,9 @@ tests, or set `HOME` to a temporary directory.
 ## Rules
 
 - Standard library only at runtime.
-- Supports Python 3.9+. CI tests 3.9 on `ubuntu-24.04`, because newer images
-  don't provide it.
+- Supports Python 3.11+, the oldest version still maintained upstream. CI tests
+  every version up to the latest stable and lints on the latest. When changing
+  them, update `pyproject.toml`, the CI matrix and `README.rst`.
 - Exit codes are a public interface, documented in `README.rst`. Exit through
   `die(code, message)`, without a traceback.
 - Keep existing config files working. `%` and the escaped `%%` are both

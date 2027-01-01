@@ -8,5 +8,4 @@ updates:
     directory: /
     schedule:
       interval: monthly
-    # keep the ranges wide, they have to cover the oldest supported Python
     versioning-strategy: increase-if-necessary

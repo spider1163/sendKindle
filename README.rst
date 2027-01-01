@@ -19,7 +19,7 @@ config file, clearer errors and tests.
 Quick start
 ===========
 
-1. Install the tool (Python 3.9 or newer is required), for example with
+1. Install the tool (Python 3.11 or newer is required), for example with
    `pipx <https://pipx.pypa.io/>`_::
 
      $ pipx install git+https://github.com/spider1163/sendKindle
@@ -156,8 +156,8 @@ Development
   $ pip install -r requirements-dev.txt
   $ flake8 . && pytest
 
-The linter needs Python 3.11 or newer, and the tests need the ``openssl``
-command. They use a local SMTP server and never send a real email.
+The tests need the ``openssl`` command. They use a local SMTP server and never
+send a real email.
 
 License
 =======
