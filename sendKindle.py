@@ -93,8 +93,11 @@ def printable(name):
 # --- Application -----------------------------------------------------------
 
 class SendKindle:
+    # can be overridden by subclasses
     conffile = CONFIG_FILE
+    sample_conf = CONFIG_TEMPLATE
     starttls_port = STARTTLS_PORT
+    timeout = NETWORK_TIMEOUT
 
     def __init__(self):
         self.parse_args()
@@ -129,8 +132,7 @@ class SendKindle:
     def read_config(self):
         '''Load the config file. If there is none, create it and exit.'''
 
-        if not os.path.exists(self.conffile):
-            self.create_config()
+        self.create_config()
         try:
             self.load_config()
         except configparser.ParsingError as exc:
@@ -148,8 +150,11 @@ class SendKindle:
                 f'values: {self.conffile}\n{exc}')
 
     def create_config(self):
-        '''Create a config file from the template and exit'''
+        '''Create a config file from the template and exit. Do nothing if it
+        already exists.'''
 
+        if os.path.exists(self.conffile):
+            return
         try:
             os.makedirs(os.path.dirname(self.conffile), mode=PRIVATE_DIR_MODE,
                         exist_ok=True)
@@ -157,7 +162,7 @@ class SendKindle:
             fd = os.open(self.conffile, os.O_WRONLY | os.O_CREAT | os.O_EXCL,
                          PRIVATE_FILE_MODE)
             with os.fdopen(fd, 'w', encoding='utf-8') as f:
-                f.write(CONFIG_TEMPLATE)
+                f.write(self.sample_conf)
         except OSError as exc:
             die(ExitCode.CONFIG_NOT_CREATED,
                 f'Could not create a new config file: {exc}')
@@ -321,9 +326,9 @@ class SendKindle:
         context = ssl.create_default_context()
         if self.smtp_port != self.starttls_port:
             return smtplib.SMTP_SSL(self.smtp_server, self.smtp_port,
-                                    timeout=NETWORK_TIMEOUT, context=context)
+                                    timeout=self.timeout, context=context)
         server = smtplib.SMTP(self.smtp_server, self.smtp_port,
-                              timeout=NETWORK_TIMEOUT)
+                              timeout=self.timeout)
         try:
             server.starttls(context=context)
         except BaseException:
