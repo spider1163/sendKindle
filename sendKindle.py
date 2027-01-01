@@ -135,8 +135,12 @@ class SendKindle:
         self.create_config()
         try:
             self.load_config()
+        # don't print parsing exceptions, they quote lines (and passwords)
+        except configparser.MissingSectionHeaderError as exc:
+            die(ExitCode.CONFIG_INVALID,
+                f'Your config file has to start with [{CONFIG_SECTION}], but '
+                f'line {exc.lineno} comes before it: {self.conffile}')
         except configparser.ParsingError as exc:
-            # don't print the exception, it quotes lines (and passwords)
             lines = [lineno for lineno, _ in exc.errors]
             die(ExitCode.CONFIG_INVALID,
                 f'Your config file contains invalid lines {lines}: '
@@ -276,8 +280,7 @@ class SendKindle:
         # read the files first, so that problems are reported immediately
         msg = self.create_message()
         if not self.smtp_password:
-            self.smtp_password = getpass.getpass(
-                f'Password for {self.user_email}: ')
+            self.smtp_password = self.ask_password()
 
         try:
             refused = self.deliver(msg)
@@ -304,10 +307,23 @@ class SendKindle:
 
         print(f'Sent email to {self.kindle_email}')
 
+    def ask_password(self):
+        try:
+            return getpass.getpass(f'Password for {self.user_email}: ')
+        except EOFError:  # no terminal, e.g. in a cron job
+            die(ExitCode.CONFIG_INVALID,
+                'No password provided. To run without a terminal, set '
+                f'smtp_password in your config file: {self.conffile}')
+
     def deliver(self, msg):
         '''Send the message and return the refused recipients'''
 
-        server = self.connect()
+        try:
+            server = self.connect()
+        except UnicodeError:  # the name can't be converted for DNS
+            die(ExitCode.SMTP_FAILED,
+                f'Invalid smtp_server {self.smtp_server!r} in your config '
+                f'file: {self.conffile}')
         try:
             server.login(self.smtp_login, self.smtp_password)
             refused = server.send_message(msg)

@@ -260,6 +260,22 @@ def test_non_ascii_password(conffile, server, trusted, monkeypatch, capsys,
     assert 'ASCII' in err and 'pässword' not in err
 
 
+def test_invalid_server_name(conffile, monkeypatch, capsys, book):
+    configure(conffile, host='a..b')
+    assert run(monkeypatch, book) == 7
+    err = capsys.readouterr().err
+    assert "Invalid smtp_server 'a..b'" in err and 'password' not in err
+
+
+def test_no_way_to_ask_for_password(conffile, monkeypatch, capsys, book):
+    def no_terminal(prompt):
+        raise EOFError
+    monkeypatch.setattr('getpass.getpass', no_terminal)
+    configure(conffile, password=None)
+    assert run(monkeypatch, book) == 3
+    assert 'smtp_password' in capsys.readouterr().err
+
+
 def test_no_files(conffile, monkeypatch):
     assert run(monkeypatch) == 2
 
@@ -320,6 +336,15 @@ def test_broken_config_does_not_leak_password(conffile, monkeypatch, capsys,
     assert run(monkeypatch, book) == 3
     err = capsys.readouterr().err
     assert 's3cret' not in err and '[8]' in err
+
+
+def test_option_before_section_does_not_leak_password(conffile, monkeypatch,
+                                                      capsys, book):
+    configure(conffile)
+    conffile.write_text('smtp_password = s3cret\n' + conffile.read_text())
+    assert run(monkeypatch, book) == 3
+    err = capsys.readouterr().err
+    assert 's3cret' not in err and 'line 1' in err
 
 
 def test_invalid_address(conffile, monkeypatch, book):

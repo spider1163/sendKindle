@@ -138,7 +138,7 @@ Exit codes
 ===  ==============================================
 0    email sent
 2    invalid command line
-3    config file unreadable or invalid
+3    config file unreadable or invalid, or no password
 4    config file could not be created
 5    config file created, please edit it
 6    a file to be sent could not be read
