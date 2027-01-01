@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sendKindle"
+dynamic = ["version"]
+description = "CLI tool for sending files via email to your Kindle device"
+readme = "README.rst"
+requires-python = ">=3.9"
+license = "AGPL-3.0-or-later"
+license-files = ["LICENSE"]
+authors = [{ name = "Kamil Páral" }]
+keywords = ["commandline", "Kindle", "email"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Natural Language :: English",
+    "Operating System :: POSIX",
+    "Programming Language :: Python :: 3",
+    "Topic :: Communications :: Email",
+    "Topic :: Utilities",
+]
+
+[project.scripts]
+sendKindle = "sendKindle:main"
+
+[project.urls]
+Homepage = "https://github.com/spider1163/sendKindle"
+Upstream = "https://github.com/kparal/sendKindle"
+
+[tool.setuptools]
+py-modules = ["sendKindle"]
+
+[tool.setuptools.dynamic]
+version = { attr = "sendKindle._version" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
