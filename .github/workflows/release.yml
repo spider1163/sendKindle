@@ -4,7 +4,7 @@ name: Release
 # and the "pypi" environment, no token is stored. Don't rename either of them.
 on:
   release:
-    types: [ published ]
+    types: [ released ] # not for pre-releases, until they are promoted
 
 permissions:
   contents: read
