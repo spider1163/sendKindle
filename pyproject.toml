@@ -11,6 +11,7 @@ requires-python = ">=3.11"
 license = "AGPL-3.0-or-later"
 license-files = ["LICENSE"]
 authors = [{ name = "Kamil Páral" }]
+maintainers = [{ name = "spider1163" }]
 keywords = ["commandline", "Kindle", "email"]
 classifiers = [
     "Development Status :: 5 - Production/Stable",

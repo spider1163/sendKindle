@@ -24,6 +24,7 @@ tests, or set `HOME` to a temporary directory.
 - `tests/test_sendkindle.py`: end-to-end tests through `main()` against
   `FakeSMTP`, a local server with real TLS. Prefer this to mocking `smtplib`.
 - `pyproject.toml`: packaging. The version is `_version` in `sendKindle.py`.
+  PyPI shows `README.md` too: use absolute URLs for images and files.
 
 ## Rules
 
@@ -48,5 +49,6 @@ tests, or set `HOME` to a temporary directory.
 - The config file is created `0600`, and tightened if it holds a password.
 - Filenames are untrusted: control characters are replaced before they reach a
   header.
-- Don't recommend `pip install sendKindle`, the name is not registered on PyPI.
+- PyPI releases go through `.github/workflows/release.yml` (Trusted Publishing).
+  Don't add an API token, and don't rename that file or its `pypi` environment.
 - GitHub Actions are pinned by commit SHA; Dependabot updates them.
