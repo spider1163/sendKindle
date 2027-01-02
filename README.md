@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="docs/banner.svg" alt="sendKindle: your books, emailed to your Kindle" width="100%">
+  <img src="https://raw.githubusercontent.com/spider1163/sendKindle/master/docs/banner.svg" alt="sendKindle: your books, emailed to your Kindle" width="100%">
 </p>
 
 <p align="center">
   <a href="https://github.com/spider1163/sendKindle/actions/workflows/python-package.yml"><img src="https://github.com/spider1163/sendKindle/actions/workflows/python-package.yml/badge.svg?branch=master" alt="Build status"></a>
-  <a href="pyproject.toml"><img src="https://img.shields.io/badge/python-3.11%2B-3776ab?logo=python&logoColor=white" alt="Python 3.11 or newer"></a>
-  <a href="requirements-dev.txt"><img src="https://img.shields.io/badge/runtime_dependencies-none-2e7d5b" alt="No runtime dependencies"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0--or--later-b5651d" alt="License: AGPL-3.0-or-later"></a>
+  <a href="https://github.com/spider1163/sendKindle/blob/master/pyproject.toml"><img src="https://img.shields.io/badge/python-3.11%2B-3776ab?logo=python&logoColor=white" alt="Python 3.11 or newer"></a>
+  <a href="https://github.com/spider1163/sendKindle/blob/master/requirements-dev.txt"><img src="https://img.shields.io/badge/runtime_dependencies-none-2e7d5b" alt="No runtime dependencies"></a>
+  <a href="https://github.com/spider1163/sendKindle/blob/master/LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0--or--later-b5651d" alt="License: AGPL-3.0-or-later"></a>
 </p>
 
 <p align="center">
@@ -47,16 +47,12 @@ over SMTP (see [Email providers](#email-providers)).
 [uv](https://docs.astral.sh/uv/):
 
 ```bash
-pipx install git+https://github.com/spider1163/sendKindle
+pipx install sendKindle
 ```
 
 ```bash
-uv tool install git+https://github.com/spider1163/sendKindle
+uv tool install sendKindle
 ```
-
-> [!WARNING]
-> Don't use `pip install sendKindle`. This project is not published on PyPI, so
-> a package found there under this name would come from somebody else.
 
 **2. Create the config file.** The first run writes it and sends nothing:
 
@@ -295,12 +291,16 @@ flake8 . && pytest
 The tests need the `openssl` command. They use a local SMTP server and never
 send a real email. CI runs them on Python 3.11 to 3.15.
 
+To release, update `_version` in `sendKindle.py`, then publish a GitHub release
+whose tag is `v` followed by that version. A workflow uploads it to
+[PyPI](https://pypi.org/project/sendKindle/).
+
 Bug reports and pull requests are welcome in this repository. Please don't send
 them to the original project, which is no longer maintained.
 
 ## License and credits
 
-Free software, licensed under the [GNU AGPL 3.0 or later](LICENSE).
+Free software, licensed under the [GNU AGPL 3.0 or later](https://github.com/spider1163/sendKindle/blob/master/LICENSE).
 
 Written by Kamil Páral, and originally based on
 [pykindle](http://rakesh.fedorapeople.org/misc/pykindle.py) (public domain).
