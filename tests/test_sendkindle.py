@@ -3,6 +3,7 @@ import base64
 import email
 import email.policy
 import os
+import re
 import socket
 import ssl
 import stat
@@ -274,6 +275,13 @@ def test_no_way_to_ask_for_password(conffile, monkeypatch, capsys, book):
     configure(conffile, password=None)
     assert run(monkeypatch, book) == 3
     assert 'smtp_password' in capsys.readouterr().err
+
+
+def test_version_is_semantic(monkeypatch, capsys):
+    assert run(monkeypatch, '--version') == 0
+    number = r'(0|[1-9][0-9]*)'
+    assert re.fullmatch(rf'{number}\.{number}\.{number}',
+                        capsys.readouterr().out.strip())
 
 
 def test_no_files(conffile, monkeypatch):
