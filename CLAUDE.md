@@ -34,6 +34,9 @@ tests, or set `HOME` to a temporary directory.
   them, update `pyproject.toml`, the CI matrix and `README.md`.
 - Exit codes are a public interface, documented in `README.md`. Exit through
   `die(code, message)`, without a traceback.
+- Versions follow https://semver.org/ (`X.Y.Z`, tag `vX.Y.Z`). The public
+  interface is the command line, the config file and the exit codes: breaking
+  it is major, a compatible feature is minor, a compatible fix is patch.
 - Keep existing config files working. `%` and the escaped `%%` are both
   accepted in values.
 - When an option, config key, exit code or limit changes, update `README.md`

@@ -23,7 +23,7 @@ from email.message import EmailMessage
 from email.policy import SMTP
 from email.utils import formatdate, make_msgid
 
-_version = '4'
+_version = '4.0.1'  # https://semver.org/
 
 # --- Configuration ---------------------------------------------------------
 

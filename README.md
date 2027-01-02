@@ -300,9 +300,20 @@ flake8 . && pytest
 The tests need the `openssl` command. They use a local SMTP server and never
 send a real email. CI runs them on Python 3.11 to 3.15.
 
+Versions follow [Semantic Versioning](https://semver.org/). The public interface
+is the command line, the config file and the exit codes:
+
+| Change | Example | Next version |
+| --- | --- | :---: |
+| Incompatible change | An option is removed | 5.0.0 |
+| Compatible new feature | A new option | 4.1.0 |
+| Compatible bug fix | A crash is fixed | 4.0.1 |
+
+The first release on PyPI is numbered 4, which is the same as 4.0.0.
+
 To release, update `_version` in `sendKindle.py`, then publish a GitHub release
-whose tag is `v` followed by that version. A workflow uploads it to
-[PyPI](https://pypi.org/project/sendKindle/).
+whose tag is `v` followed by that version, such as `v4.0.1`. A workflow uploads
+it to [PyPI](https://pypi.org/project/sendKindle/).
 
 Bug reports and pull requests are welcome in this repository. Please don't send
 them to the original project, which is no longer maintained.
