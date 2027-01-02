@@ -177,30 +177,6 @@ def test_send(conffile, server, trusted, monkeypatch, tmp_path, book,
                     accented.name: accented.read_bytes()}
 
 
-@pytest.mark.parametrize('name, data, sent', [
-    ('三体.txt', '第一章'.encode(), b'\xef\xbb\xbf' + '第一章'.encode()),
-    ('a.TXT', 'été'.encode(), b'\xef\xbb\xbf' + 'été'.encode()),
-    # nothing to add, or not UTF-8 text
-    ('bom.txt', '第一章'.encode('utf-8-sig'), '第一章'.encode('utf-8-sig')),
-    ('ascii.txt', b'plain', b'plain'),
-    ('gbk.txt', '第一章'.encode('gbk'), '第一章'.encode('gbk')),
-    ('utf16.txt', '第一章'.encode('utf-16'), '第一章'.encode('utf-16')),
-    ('book.html', '第一章'.encode(), '第一章'.encode()),
-])
-def test_utf8_text_is_marked(conffile, server, trusted, monkeypatch, tmp_path,
-                             name, data, sent):
-    srv = server()
-    configure(conffile, srv.port)
-    path = tmp_path / name
-    path.write_bytes(data)
-    assert run(monkeypatch, path) == 0
-    srv.join(10)
-    part, = srv.message.iter_attachments()
-    assert part.get_filename() == name
-    assert part.get_content() == sent
-    assert path.read_bytes() == data
-
-
 @pytest.mark.parametrize('args, extra', [(['-c'], {}),
                                          ([], {'convert': 'True'})])
 def test_convert(conffile, server, trusted, monkeypatch, book, args, extra):

@@ -226,15 +226,6 @@ and that the Kindle is connected to the internet.
 </details>
 
 <details>
-<summary><b>A text file shows garbled characters, e.g. in Chinese</b></summary>
-
-Save the file as UTF-8. A `.txt` file doesn't say which encoding it uses, so
-sendKindle adds the standard UTF-8 mark (BOM) to the copy it sends; your own
-file is not changed. Text in other encodings, such as GBK, is sent as is.
-
-</details>
-
-<details>
 <summary><b><code>SMTPAuthenticationError</code></b></summary>
 
 Check `smtp_login` and the password. Your provider may require an app password,

@@ -10,7 +10,6 @@ Author: Kamil Páral <https://github.com/kparal/sendKindle>
 License: GNU AGPLv3+, see LICENSE file
 '''
 import argparse
-import codecs
 import configparser
 import enum
 import getpass
@@ -23,7 +22,7 @@ from email.message import EmailMessage
 from email.policy import SMTP
 from email.utils import formatdate, make_msgid
 
-_version = '4.0.1'  # https://semver.org/
+_version = '4.0.0'  # https://semver.org/
 
 # --- Configuration ---------------------------------------------------------
 
@@ -89,18 +88,6 @@ def printable(name):
     '''Replace control characters (e.g. newlines), which are not allowed in
     email headers'''
     return ''.join(c if c.isprintable() else '_' for c in name)
-
-
-def mark_utf8(data):
-    '''Add a byte order mark to UTF-8 text. Plain text files don't declare
-    their encoding, and Kindle service may guess it wrong.'''
-    if data.isascii() or data.startswith(codecs.BOM_UTF8):
-        return data
-    try:
-        data.decode('utf-8')
-    except UnicodeDecodeError:  # another encoding, leave it alone
-        return data
-    return codecs.BOM_UTF8 + data
 
 
 # --- Application -----------------------------------------------------------
@@ -270,8 +257,6 @@ class SendKindle:
         name = os.path.basename(file_path)
         if name.lower().endswith(UNSUPPORTED_EXTENSIONS):
             warn(f'Kindle service no longer accepts this format: {name!r}')
-        if name.lower().endswith('.txt'):
-            data = mark_utf8(data)
         msg.add_attachment(data, maintype='application',
                            subtype='octet-stream', filename=printable(name))
         return len(data)
